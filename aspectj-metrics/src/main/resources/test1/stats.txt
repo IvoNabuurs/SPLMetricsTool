@@ -5,7 +5,7 @@ Nr of Advice        : 4
 Nr of Before Advice : 2
 Nr of Around Advice : 1
 Nr of After Advice  : 1
-Nr of Pointcuts     : 2
+Nr of Pointcuts     : 4 (2 explicit, 2 implicit)
 Nr of ITDs          : 12
 Nr of Field ITDs    : 2
 Nr of Method ITDs   : 8
