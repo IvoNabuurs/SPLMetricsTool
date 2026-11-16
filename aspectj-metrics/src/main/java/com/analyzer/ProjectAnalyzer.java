@@ -1,0 +1,68 @@
+package com.analyzer;
+
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+
+import org.aspectj.org.eclipse.jdt.core.dom.AST;
+import org.aspectj.org.eclipse.jdt.core.dom.ASTParser;
+import org.aspectj.org.eclipse.jdt.core.dom.CompilationUnit;
+
+public class ProjectAnalyzer {
+    private long[] metrics = new long[Constants.NR_METRICS];
+
+    // This function determines the stats of the given project (either a folder or file)
+    public void analyze(File f) {
+        if(f.isDirectory()){
+            File[] files = f.listFiles();
+            for(File file : files)
+                analyze(file);
+        } 
+        else if(f.getName().endsWith(".java")){
+            try {
+                String source = Files.readString(Path.of(f.getAbsolutePath()));
+                String cleanedSource = JavaFileCleaner.cleanJavaFile(source);
+                metrics[Constants.TOTAL_LOC_IDX] += cleanedSource.lines().count();
+            } catch (Exception e) {
+                System.err.println("A problem occurred when analyzing the .java file: " + f.getName());
+            }
+        }
+        else if(f.getName().endsWith(".aj")){
+            try {
+                processAjFile(f);
+            } catch(Exception e) {
+                System.err.println("A problem occurred when analyzing the .aj file: " + f.getName());
+            }
+        }
+    }
+
+    // This function processes the stats of the given .aj file
+    // PRECONDITION: f points to a .aj file
+    public void processAjFile(File f) throws IOException{
+        // Set up the parser
+        String source = Files.readString(Path.of(f.getAbsolutePath()));
+        ASTParser parser = ASTParser.newParser(AST.JLS3);
+        parser.setSource(source.toCharArray());
+        parser.setCompilerOptions(new HashMap<>());
+        CompilationUnit cu = (CompilationUnit) parser.createAST(null);
+
+        // Get the metrics
+        MetricsVisitor visitor = new MetricsVisitor();
+        cu.accept(visitor);
+        long[] visitorMetrics = visitor.getMetrics();
+        for(int i = 0; i < Constants.NR_METRICS; i++)
+            metrics[i] += visitorMetrics[i];
+
+        // Determine the LOC
+        String filteredSource = AjFileCleaner.cleanAjFile(source, cu);
+        long locSource = filteredSource.lines().count();
+        metrics[Constants.TOTAL_LOC_IDX] += locSource;
+        metrics[Constants.ASPECT_LOC_IDX] += locSource;
+    }
+
+    // Getter for the metrics
+    public long[] getMetrics(){
+        return metrics;
+    }
+}
