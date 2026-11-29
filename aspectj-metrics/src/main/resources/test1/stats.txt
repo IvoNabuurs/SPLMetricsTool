@@ -1,12 +1,15 @@
-Total LOC           : 110
-AspectJ LOC         : 90
-Nr of Aspects       : 4
-Nr of Advice        : 4
-Nr of Before Advice : 2
-Nr of Around Advice : 1
-Nr of After Advice  : 1
-Nr of Pointcuts     : 4 (2 explicit, 2 implicit)
-Nr of ITDs          : 12
-Nr of Field ITDs    : 2
-Nr of Method ITDs   : 8
-Nr of Declare ITDs  : 2
+Total LOC               : 110
+AspectJ LOC             : 90
+Nr of Aspects           : 5
+Nr of Advice            : 6
+Nr of Before Advice     : 2
+Nr of Around Advice     : 3
+Nr of After Advice      : 1
+Nr of Pointcuts         : 6 (3 explicit, 3 implicit)
+Nr of ITDs              : 12
+Nr of Field ITDs        : 2
+Nr of Method ITDs       : 8
+Nr of Declare ITDs      : 2
+Nr of Precedence ITDs   : 0
+Nr of Wildcards         : 3
+Nr of Aspect References : 2

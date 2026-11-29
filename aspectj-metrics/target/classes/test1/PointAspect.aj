@@ -41,3 +41,14 @@ aspect PointAssertions {
       System.out.println("Illegal value for y"); return;
   }
 }
+
+aspect UnsafePoint {
+  pointcut assertX(): execution(boolean Point.assertX(int)) && within(PointAssertions);
+
+  boolean around(): assertX() {
+    return true;
+  }  
+  boolean around(): execution(boolean Point.assertY(int)) && within(PointAssertions) {
+    return true;
+  }
+}

@@ -3,6 +3,7 @@ package com.analyzer;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import org.aspectj.org.eclipse.jdt.core.dom.AST;
@@ -47,8 +48,13 @@ public class ProjectAnalyzer {
         parser.setCompilerOptions(new HashMap<>());
         CompilationUnit cu = (CompilationUnit) parser.createAST(null);
 
+        // First round: Gather names of the aspects
+        MetricsVisitor visitor = new MetricsVisitor(source);
+        cu.accept(visitor);
+        ArrayList<String> apsectNames = visitor.getAspectNames();
+
         // Get the metrics
-        MetricsVisitor visitor = new MetricsVisitor();
+        visitor = new MetricsVisitor(source, apsectNames);
         cu.accept(visitor);
         long[] visitorMetrics = visitor.getMetrics();
         for(int i = 0; i < Constants.NR_METRICS; i++)
