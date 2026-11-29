@@ -1,2 +1,2 @@
-"Name","URL","Total LOC","Aspect LOC","Aspects","Advice","Before","Around","After","Pointcuts","ITDs","Field ITD","Method ITD","Declare ITD","Declare Precedence"
-nja978/lib-management,https://github.com/nja978/lib-management.git,568,502,14,0,0,0,0,11,60,10,0
+Name,URL,Total LOC,Aspect LOC,Aspects,Advice,Before,Around,After,Pointcuts,ITDs,Field ITD,Method ITD,Declare ITD,Declare Precedence,Wildcards,Aspect References
+nja978/lib-management,https://github.com/nja978/lib-management.git,568,502,14,0,0,0,0,0,81,11,60,10,0,0,0

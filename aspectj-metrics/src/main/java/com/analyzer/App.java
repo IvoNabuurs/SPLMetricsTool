@@ -15,7 +15,8 @@ public class App  {
     private static final File TMP_REPO = new File("src/main/tmp_repo");
     private static final File STATS_CSV = new File("src/main/resources/stats.csv");
     private static final String[] HEADER = {"Name", "URL", "Total LOC", "Aspect LOC", "Aspects", "Advice", "Before", "Around", "After",
-                                            "Pointcuts", "ITDs", "Field ITD", "Method ITD", "Declare ITD", "Declare Precedence"};
+                                            "Pointcuts", "ITDs", "Field ITD", "Method ITD", "Declare ITD", "Declare Precedence", "Wildcards",
+                                            "Aspect References"};
 
     public static void main(String[] args) throws IOException {
         if(Constants.TEST){
@@ -49,7 +50,6 @@ public class App  {
                 ProjectAnalyzer pa = new ProjectAnalyzer();
                 pa.analyze(TMP_REPO);
                 long[] metrics = pa.getMetrics();
-                //printMetrics(TMP_REPO.getName(), metrics);
 
                 // Export stats
                 exportStats(STATS_CSV, repo, metrics);
@@ -119,24 +119,23 @@ public class App  {
     // This function prints the metrics stord in the given array
     public static void printMetrics(String projName, long[] metrics) {
         System.out.println("Metrics of " + projName + ":");
-        System.out.println("\t\tTotal LOC               : " + metrics[Constants.TOTAL_LOC_IDX]);
-        System.out.println("\t\tAspectJ LOC             : " + metrics[Constants.ASPECT_LOC_IDX]);
-        System.out.println("\t\tNr of Aspects           : " + metrics[Constants.NR_ASPECTS_IDX]);
-        System.out.println("\t\tNr of Advice            : " + (metrics[Constants.NR_BEFORE_IDX] + 
-			                                                 metrics[Constants.NR_AROUND_IDX] +
-													         metrics[Constants.NR_AFTER_IDX]));
-        System.out.println("\t\tNr of Before Advice     : " + metrics[Constants.NR_BEFORE_IDX]);
-        System.out.println("\t\tNr of Around Advice     : " + metrics[Constants.NR_AROUND_IDX]);
-        System.out.println("\t\tNr of After Advice      : " + metrics[Constants.NR_AFTER_IDX]);
-        System.out.println("\t\tNr of Pointcuts         : " + metrics[Constants.NR_POINTCUT_IDX]);
-        System.out.println("\t\tNr of ITDs              : " + (metrics[Constants.NR_ITD_FIELD_IDX] +
-													         metrics[Constants.NR_ITD_METHOD_IDX] +
-													         metrics[Constants.NR_ITD_DECLARE_IDX]));
-        System.out.println("\t\tNr of Field ITDs        : " + metrics[Constants.NR_ITD_FIELD_IDX]);
-        System.out.println("\t\tNr of Method ITDs       : " + metrics[Constants.NR_ITD_METHOD_IDX]);
-        System.out.println("\t\tNr of Declare ITDs      : " + metrics[Constants.NR_ITD_DECLARE_IDX]);
-        System.out.println("\t\tNr of Precedence ITDs   : " + metrics[Constants.NR_ITD_PRECEDENCE_IDX]);
-        System.out.println("\t\tNr of Wildcards         : " + metrics[Constants.NR_WILDCARD_IDX]);
-        System.out.println("\t\tNr of Aspect References : " + metrics[Constants.NR_ASPECT_REFERENCES_IDX]);
+        System.out.println("\t\tTotal LOC                : " + metrics[Constants.TOTAL_LOC_IDX]);
+        System.out.println("\t\tAspectJ LOC              : " + metrics[Constants.ASPECT_LOC_IDX]);
+        System.out.println("\t\tNr of Aspects            : " + metrics[Constants.NR_ASPECTS_IDX]);
+        System.out.println("\t\tNr of Abstract Aspects   : " + metrics[Constants.NR_ABSTRACT_ASPECTS_IDX]);
+        System.out.println("\t\tNr of Extending Aspects  : " + metrics[Constants.NR_EXTENDING_ASPECTS_IDX]);
+        System.out.println("\t\tNr of Advice             : " + metrics[Constants.NR_ADVICE_IDX]);
+        System.out.println("\t\tNr of Before Advice      : " + metrics[Constants.NR_BEFORE_IDX]);
+        System.out.println("\t\tNr of Around Advice      : " + metrics[Constants.NR_AROUND_IDX]);
+        System.out.println("\t\tNr of After Advice       : " + metrics[Constants.NR_AFTER_IDX]);
+        System.out.println("\t\tNr of Pointcuts          : " + metrics[Constants.NR_POINTCUT_IDX]);
+        System.out.println("\t\tNr of Abstract Pointcuts : " + metrics[Constants.NR_ABSTRACT_POINTCUT_IDX]);
+        System.out.println("\t\tNr of ITDs               : " + metrics[Constants.NR_ITDS_IDX]);
+        System.out.println("\t\tNr of Field ITDs         : " + metrics[Constants.NR_ITD_FIELD_IDX]);
+        System.out.println("\t\tNr of Method ITDs        : " + metrics[Constants.NR_ITD_METHOD_IDX]);
+        System.out.println("\t\tNr of Declare ITDs       : " + metrics[Constants.NR_ITD_DECLARE_IDX]);
+        System.out.println("\t\tNr of Precedence ITDs    : " + metrics[Constants.NR_ITD_PRECEDENCE_IDX]);
+        System.out.println("\t\tNr of Wildcards          : " + metrics[Constants.NR_WILDCARD_IDX]);
+        System.out.println("\t\tNr of Aspect References  : " + metrics[Constants.NR_ASPECT_REFERENCES_IDX]);
     }
 }

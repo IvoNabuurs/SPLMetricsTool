@@ -34,6 +34,7 @@ public class ProjectAnalyzer {
                 processAjFile(f);
             } catch(Exception e) {
                 System.err.println("A problem occurred when analyzing the .aj file: " + f.getName());
+                System.err.println(e);
             }
         }
     }

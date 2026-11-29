@@ -1,5 +1,6 @@
 package com.analyzer;
 
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 
 import org.aspectj.org.eclipse.jdt.core.dom.ASTNode;
@@ -8,6 +9,7 @@ import org.aspectj.org.eclipse.jdt.core.dom.AfterAdviceDeclaration;
 import org.aspectj.org.eclipse.jdt.core.dom.AjASTVisitor;
 import org.aspectj.org.eclipse.jdt.core.dom.AjTypeDeclaration;
 import org.aspectj.org.eclipse.jdt.core.dom.AroundAdviceDeclaration;
+import org.aspectj.org.eclipse.jdt.core.dom.AspectDeclaration;
 import org.aspectj.org.eclipse.jdt.core.dom.BeforeAdviceDeclaration;
 import org.aspectj.org.eclipse.jdt.core.dom.DeclareDeclaration;
 import org.aspectj.org.eclipse.jdt.core.dom.DeclarePrecedenceDeclaration;
@@ -42,12 +44,18 @@ public class MetricsVisitor extends AjASTVisitor {
 
     @Override
 	public boolean visit(TypeDeclaration node) {
-		AjTypeDeclaration aspect = (AjTypeDeclaration) node;
-		if (aspect.isAspect()) {
+		AjTypeDeclaration aspectType = (AjTypeDeclaration) node;
+		if(aspectType.isAspect()) {
 			if(gatherNames) {
-				String name = aspect.getName().getIdentifier();
+				String name = aspectType.getName().getIdentifier();
 				aspectNames.add(name);
 			}
+			AspectDeclaration aspect = (AspectDeclaration) node;
+			boolean isAbstract = Modifier.isAbstract(aspect.getModifiers());
+			if(isAbstract)
+				metrics[Constants.NR_ABSTRACT_ASPECTS_IDX]++;
+			else if(aspect.getSuperclassType() != null)
+				metrics[Constants.NR_EXTENDING_ASPECTS_IDX]++;
             metrics[Constants.NR_ASPECTS_IDX]++;
         }
         return super.visit(node);
@@ -55,6 +63,7 @@ public class MetricsVisitor extends AjASTVisitor {
 
     @Override
 	public boolean visit(BeforeAdviceDeclaration node) {
+		metrics[Constants.NR_ADVICE_IDX]++;
 		metrics[Constants.NR_BEFORE_IDX]++;
 		checkAnonymousPointcut(node);
 		metrics[Constants.NR_WILDCARD_IDX] += getWildcards(node.getPointcut());
@@ -65,6 +74,7 @@ public class MetricsVisitor extends AjASTVisitor {
 	}
 	@Override
 	public boolean visit(AroundAdviceDeclaration node) {
+		metrics[Constants.NR_ADVICE_IDX]++;
 		metrics[Constants.NR_AROUND_IDX]++;
 		checkAnonymousPointcut(node);
 		metrics[Constants.NR_WILDCARD_IDX] += getWildcards(node.getPointcut());
@@ -75,6 +85,7 @@ public class MetricsVisitor extends AjASTVisitor {
 	}
 	@Override
 	public boolean visit(AfterAdviceDeclaration node) {
+		metrics[Constants.NR_ADVICE_IDX]++;
 		metrics[Constants.NR_AFTER_IDX]++;
 		checkAnonymousPointcut(node);
 		metrics[Constants.NR_WILDCARD_IDX] += getWildcards(node.getPointcut());
@@ -90,26 +101,32 @@ public class MetricsVisitor extends AjASTVisitor {
 		metrics[Constants.NR_WILDCARD_IDX] += getWildcards(node.getDesignator());
 		if(!gatherNames)
 			metrics[Constants.NR_ASPECT_REFERENCES_IDX] += getAspectReferences(node.getDesignator());
+		if(Modifier.isAbstract(node.getModifiers()))
+			metrics[Constants.NR_ABSTRACT_POINTCUT_IDX]++;
 
 		return super.visit(node);
 	}
 
     @Override
 	public boolean visit(InterTypeFieldDeclaration node) {
+		metrics[Constants.NR_ITDS_IDX]++;
 		metrics[Constants.NR_ITD_FIELD_IDX]++;
         return super.visit(node);
 	}
 
     @Override
 	public boolean visit(InterTypeMethodDeclaration node) {
+		metrics[Constants.NR_ITDS_IDX]++;
 		metrics[Constants.NR_ITD_METHOD_IDX]++;
         return super.visit(node);
 	}
 
     @Override
 	public void preVisit(ASTNode node) {
-		if(node instanceof DeclareDeclaration)
+		if(node instanceof DeclareDeclaration) {
+			metrics[Constants.NR_ITDS_IDX]++;
 			metrics[Constants.NR_ITD_DECLARE_IDX]++;
+		}
         super.preVisit(node);
 	}
 	
@@ -118,31 +135,6 @@ public class MetricsVisitor extends AjASTVisitor {
 		metrics[Constants.NR_ITD_PRECEDENCE_IDX]++;
         return super.visit(node);
 	}
-
-	/*@Override
-    public boolean visit(IdentifierTypePattern node) {
-		String str = node.getTypePatternExpression();
-		if(str == null)
-			return super.visit(node);
-		System.out.println("ITP: " + str);
-		int test = str.split("\\*").length;
-		int test1 = str.split("\\.\\.").length;
-		int test2 = str.split("\\+").length;
-		metrics[Constants.NR_WILDCARD_IDX] += test + test1 + test2;
-        return super.visit(node);
-    }
-
-	@Override
-	public boolean visit(SignaturePattern node) {
-		System.out.println("!!!!!!!!!!!!!!!");
-		String str = node.getDetail();
-		System.out.println("SP: " + str);
-		int test = str.split("*").length;
-		int test1 = str.split("..").length;
-		int test2 = str.split("+").length;
-		metrics[Constants.NR_WILDCARD_IDX] += test + test1 + test2;
-        return super.visit(node);
-	}*/
 
 	// Getter for the names
 	public ArrayList<String> getAspectNames(){
@@ -166,46 +158,25 @@ public class MetricsVisitor extends AjASTVisitor {
 	public int getWildcards(PointcutDesignator pd) {
 		int start = pd.getStartPosition();
 		int end = start + pd.getLength();
+		if(start == -1 || end == -1)
+			return 0;
+
 		String pattern = source.substring(start, end);
 		
 		int nrStars = pattern.split("\\*").length - 1;
 		int nrEllipses = pattern.split("\\.\\.").length - 1;
 		int nrPlus = pattern.split("\\+").length - 1;
-
-		if(nrStars + nrEllipses + nrPlus > 0 && !gatherNames)
-			System.out.println(pattern);
 		
 		return nrStars + nrEllipses + nrPlus;
-
-		/*
-		if(pd instanceof DefaultPointcut){
-			DefaultPointcut dp = (DefaultPointcut) pd;
-			String pattern = dp.getDetail();
-
-			int nrStars = pattern.split("\\*").length - 1;
-			int nrEllipses = pattern.split("\\.\\.").length - 1;
-			int nrPlus = pattern.split("\\+").length - 1;
-			
-			return nrStars + nrEllipses + nrPlus;
-		}
-		if(pd instanceof AndPointcut){
-			AndPointcut dp = (AndPointcut) pd;
-			String pattern = "";
-
-			int nrStars = pattern.split("\\*").length - 1;
-			int nrEllipses = pattern.split("\\.\\.").length - 1;
-			int nrPlus = pattern.split("\\+").length - 1;
-			
-			return nrStars + nrEllipses + nrPlus;
-		}
-
-		return 0;*/
 	}
 
 	// This function counts the number of aspects that the pointcut refers to
 	public int getAspectReferences(PointcutDesignator pd) {
 		int start = pd.getStartPosition();
 		int end = start + pd.getLength();
+		if(start == -1 || end == -1)
+			return 0;
+
 		String pattern = source.substring(start, end);
 
 		int count = 0;

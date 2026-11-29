@@ -15,17 +15,21 @@ public aspect SampleAspect {
         System.out.println("Testing wildcards in anonymous pointcut");
     }
 }
-//Total LOC             : 14
-//AspectJ LOC           : 14
-//Nr of Aspects         : 1
-//Nr of Advice          : 1
-//Nr of Before Advice   : 0
-//Nr of Around Advice   : 0
-//Nr of After Advice    : 1
-//Nr of Pointcuts       : 7
-//Nr of ITDs            : 2
-//Nr of Field ITDs      : 0
-//Nr of Method ITDs     : 0
-//Nr of Declare ITDs    : 2
-//Nr of Precedence ITDs : 1
-//Nr of Wildcards       : 29
+//Total LOC                : 14
+//AspectJ LOC              : 14
+//Nr of Aspects            : 1
+//Nr of Abstract Aspects   : 0
+//Nr of Extending Aspects  : 0
+//Nr of Advice             : 1
+//Nr of Before Advice      : 0
+//Nr of Around Advice      : 0
+//Nr of After Advice       : 1
+//Nr of Pointcuts          : 7
+//Nr of Abstract Pointcuts : 0
+//Nr of ITDs               : 2
+//Nr of Field ITDs         : 0
+//Nr of Method ITDs        : 0
+//Nr of Declare ITDs       : 2
+//Nr of Precedence ITDs    : 1
+//Nr of Wildcards          : 29
+//Nr of Aspect References  : 0
