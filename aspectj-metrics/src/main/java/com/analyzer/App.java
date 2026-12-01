@@ -5,6 +5,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -16,7 +17,7 @@ public class App  {
     private static final File STATS_CSV = new File("src/main/resources/stats.csv");
     private static final String[] HEADER = {"Name", "URL", "Total LOC", "Aspect LOC", "Aspects", "Advice", "Before", "Around", "After",
                                             "Pointcuts", "ITDs", "Field ITD", "Method ITD", "Declare ITD", "Declare Precedence", "Wildcards",
-                                            "Aspect References"};
+                                            "Aspect References", "Failed Java Parsing", "Failed AJ parsing", "Failed Repo Download"};
 
     public static void main(String[] args) throws IOException {
         if(Constants.TEST){
@@ -30,9 +31,9 @@ public class App  {
             }
         } else {
             String inputReposRaw = Files.readString(Path.of(INPUT_REPOS.getAbsolutePath()));
-            Stream<String> inputReposSmall = inputReposRaw.lines().filter(line -> Integer.parseInt(line.split(",")[0]) < 10_000);
-            Stream<String> inputReposStream = inputReposSmall.map(line -> line.split(",")[1]);
-            List<String> inputRepos = inputReposStream.toList();
+            //Stream<String> inputReposSmall = inputReposRaw.lines().filter(line -> Integer.parseInt(line.split(",")[0]) < 10_000);
+            //Stream<String> inputReposStream = inputReposSmall.map(line -> line.split(",")[1]);
+            List<String> inputRepos = inputReposRaw.lines().toList();//= inputReposStream.toList();
 
             for(String repo : inputRepos){
                 if(!TMP_REPO.mkdir()){
@@ -40,22 +41,34 @@ public class App  {
                     return;
                 }
 
-                if(!downloadRepo(repo)){
-                    System.err.println("A problem occurred while downloading the repo: " + repo);
+                if(!downloadRepo(repo)){                    
+                    // Save failed download in CSV
+                    long[] metrics = new long[Constants.NR_METRICS];
+                    metrics[Constants.NR_FAILED_DOWNLOAD_IDX]++;
+                    exportStats(INPUT_REPOS, repo, metrics);
+
+                    // Clean the part that was successfully downloaded
                     clean();
-                    return;
+                    
+                    // Status
+                    LocalTime time = LocalTime.now();
+                    System.out.println("Failed download of " + repo + " at: " + time);
+                } else {
+                    // Analyze project
+                    ProjectAnalyzer pa = new ProjectAnalyzer();
+                    pa.analyze(TMP_REPO);
+                    long[] metrics = pa.getMetrics();
+
+                    // Export stats
+                    exportStats(STATS_CSV, repo, metrics);
+
+                    // Clean up afterwards
+                    clean();
+
+                    // Status
+                    LocalTime time = LocalTime.now();
+                    System.out.println("Done with " + repo + " at: " + time);
                 }
-
-                // Analyze project
-                ProjectAnalyzer pa = new ProjectAnalyzer();
-                pa.analyze(TMP_REPO);
-                long[] metrics = pa.getMetrics();
-
-                // Export stats
-                exportStats(STATS_CSV, repo, metrics);
-
-                // Clean up afterwards
-                clean();
             }
         }
     }
@@ -77,7 +90,7 @@ public class App  {
     // This function exports the found stats
     public static boolean exportStats(File csvFile, String repo, long[] metrics){
         try {
-            FileWriter fw = new FileWriter(csvFile);
+            FileWriter fw = new FileWriter(csvFile, true);
             CSVWriter writer = new CSVWriter(fw);
             if(!csvFile.exists())
                 csvFile.createNewFile();

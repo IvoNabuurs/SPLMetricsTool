@@ -44,20 +44,22 @@ public class MetricsVisitor extends AjASTVisitor {
 
     @Override
 	public boolean visit(TypeDeclaration node) {
-		AjTypeDeclaration aspectType = (AjTypeDeclaration) node;
-		if(aspectType.isAspect()) {
-			if(gatherNames) {
-				String name = aspectType.getName().getIdentifier();
-				aspectNames.add(name);
+		if(node instanceof AjTypeDeclaration){
+			AjTypeDeclaration aspectType = (AjTypeDeclaration) node;
+			if(aspectType.isAspect()) {
+				if(gatherNames) {
+					String name = aspectType.getName().getIdentifier();
+					aspectNames.add(name);
+				}
+				AspectDeclaration aspect = (AspectDeclaration) node;
+				boolean isAbstract = Modifier.isAbstract(aspect.getModifiers());
+				if(isAbstract)
+					metrics[Constants.NR_ABSTRACT_ASPECTS_IDX]++;
+				else if(aspect.getSuperclassType() != null)
+					metrics[Constants.NR_EXTENDING_ASPECTS_IDX]++;
+				metrics[Constants.NR_ASPECTS_IDX]++;
 			}
-			AspectDeclaration aspect = (AspectDeclaration) node;
-			boolean isAbstract = Modifier.isAbstract(aspect.getModifiers());
-			if(isAbstract)
-				metrics[Constants.NR_ABSTRACT_ASPECTS_IDX]++;
-			else if(aspect.getSuperclassType() != null)
-				metrics[Constants.NR_EXTENDING_ASPECTS_IDX]++;
-            metrics[Constants.NR_ASPECTS_IDX]++;
-        }
+		}
         return super.visit(node);
     }
 

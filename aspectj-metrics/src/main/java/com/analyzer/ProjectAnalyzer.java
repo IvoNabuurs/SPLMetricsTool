@@ -4,11 +4,15 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 
+import org.aspectj.org.eclipse.jdt.core.JavaCore;
 import org.aspectj.org.eclipse.jdt.core.dom.AST;
 import org.aspectj.org.eclipse.jdt.core.dom.ASTParser;
 import org.aspectj.org.eclipse.jdt.core.dom.CompilationUnit;
+
+import com.github.javaparser.ParseResult;
 
 public class ProjectAnalyzer {
     private long[] metrics = new long[Constants.NR_METRICS];
@@ -22,11 +26,10 @@ public class ProjectAnalyzer {
         } 
         else if(f.getName().endsWith(".java")){
             try {
-                String source = Files.readString(Path.of(f.getAbsolutePath()));
-                String cleanedSource = JavaFileCleaner.cleanJavaFile(source);
-                metrics[Constants.TOTAL_LOC_IDX] += cleanedSource.lines().count();
+                processJavaFile(f);
             } catch (Exception e) {
                 System.err.println("A problem occurred when analyzing the .java file: " + f.getName());
+                e.printStackTrace(System.out);
             }
         }
         else if(f.getName().endsWith(".aj")){
@@ -34,20 +37,56 @@ public class ProjectAnalyzer {
                 processAjFile(f);
             } catch(Exception e) {
                 System.err.println("A problem occurred when analyzing the .aj file: " + f.getName());
-                System.err.println(e);
+                e.printStackTrace(System.out);
             }
         }
     }
 
+    // This function processes the stats of the given .java file
+    // PRECONDITION: f points to a .java file
+    public void processJavaFile(File f) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(f), "utf-8"));
+        String source = reader.lines().collect(Collectors.joining("\n"));
+        reader.close();
+        ParseResult<com.github.javaparser.ast.CompilationUnit> result = JavaFileCleaner.parseJavaSource(source);
+
+        String cleanedSource;
+        // Regex as fallback option when the parser fails
+        if (!result.isSuccessful() || result.getResult().isEmpty()) {
+            metrics[Constants.NR_FAILED_JAVA_IDX]++;
+            System.err.println("Failed to parse: " + f.getName());
+            cleanedSource = source.replaceAll("(?s)/\\*.*?\\*/|(?-s)//.*", "");
+        } else {
+            cleanedSource = JavaFileCleaner.cleanParsedJavaFile(result);
+        }
+
+        long loc = cleanedSource.toString().lines()
+                                           .filter(line -> !line.isBlank())
+                                           .count();
+        metrics[Constants.TOTAL_LOC_IDX] += loc;
+    }
+
     // This function processes the stats of the given .aj file
     // PRECONDITION: f points to a .aj file
-    public void processAjFile(File f) throws IOException{
+    public void processAjFile(File f) throws IOException {
         // Set up the parser
         String source = Files.readString(Path.of(f.getAbsolutePath()));
         ASTParser parser = ASTParser.newParser(AST.JLS3);
         parser.setSource(source.toCharArray());
-        parser.setCompilerOptions(new HashMap<>());
-        CompilationUnit cu = (CompilationUnit) parser.createAST(null);
+        parser.setKind(ASTParser.K_COMPILATION_UNIT);
+
+        Map<String, String> options = JavaCore.getOptions();
+        JavaCore.setComplianceOptions(JavaCore.VERSION_22, options);
+        parser.setCompilerOptions(options);
+        CompilationUnit cu;
+        try {
+            cu = (CompilationUnit) parser.createAST(null);
+        } catch (Exception e) {
+            System.err.println("Failed to parse: " + f.getName());
+            e.printStackTrace();
+            metrics[Constants.NR_FAILED_AJ_IDX]++;
+            return;
+        }
 
         // First round: Gather names of the aspects
         MetricsVisitor visitor = new MetricsVisitor(source);

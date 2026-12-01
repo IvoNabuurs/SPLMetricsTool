@@ -1,45 +1,39 @@
 package com.analyzer;
 
-import java.util.NoSuchElementException;
-import java.util.stream.Collectors;
+import java.io.IOException;
+import java.util.Optional;
 
 import com.github.javaparser.JavaParser;
+import com.github.javaparser.JavaToken;
+import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
+import com.github.javaparser.TokenRange;
 import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.comments.Comment;
-import com.github.javaparser.printer.lexicalpreservation.LexicalPreservingPrinter;
 
-public class JavaFileCleaner {  
-    // This function removes comments and empty lines from .java files  
-    public static String cleanJavaFile(String source){
+public class JavaFileCleaner {
+
+    // This function parses the given source code as string as Java code
+    public static ParseResult<CompilationUnit> parseJavaSource(String source) throws IOException {
         ParserConfiguration configuration = new ParserConfiguration();
         JavaParser parser = new JavaParser(configuration);
-        CompilationUnit cu;
-        try {
-            cu = parser.parse(source).getResult().get();
-        } catch (NoSuchElementException e) {
-            System.err.println("Something went wrong parsing a Java file");
-            return null;
-        }
-
-        // Makes sure original identation and spacing is preserved
-        LexicalPreservingPrinter.setup(cu);
-
-        // Remove comments
-        for (Comment comment : cu.getAllContainedComments()) {
-            comment.remove();
-        }
-        try {
-            cu.getComment().get().remove();
-        } catch (NoSuchElementException e) {}
-
-        // Turn it back to original spacing
-        String noCommentSource = LexicalPreservingPrinter.print(cu);
-
-        String cleanedSource = noCommentSource.lines()
-                                              .filter(line -> !line.isBlank())
-                                              .collect(Collectors.joining("\n"));
-
-        return cleanedSource;
+        return parser.parse(source);
     }
+
+    // This function cleans a parsed .java file from comments using the parser
+    public static String cleanParsedJavaFile(ParseResult<CompilationUnit> result) throws IOException {
+        CompilationUnit cu = result.getResult().get();
+        StringBuilder noCommentSource = new StringBuilder();
+
+        // Removing comment tokens
+        Optional<TokenRange> potTokens = cu.getTokenRange();
+        if(potTokens.isPresent()) {
+            TokenRange tokens = potTokens.get();
+            for(JavaToken token : tokens)
+                if (!token.getCategory().isComment())
+                    noCommentSource.append(token.getText());
+        }
+
+        return noCommentSource.toString();
+    }
+
 }

@@ -1,9 +1,9 @@
 package com.analyzer;
 
 public class Constants {
-    public static final boolean TEST = true;
+    public static final boolean TEST = false;
 
-    public static final int NR_METRICS = 18;
+    public static final int NR_METRICS = 21;
     public static final int TOTAL_LOC_IDX = 0;
     public static final int ASPECT_LOC_IDX = 1;
     public static final int NR_ASPECTS_IDX = 2;
@@ -22,4 +22,7 @@ public class Constants {
     public static final int NR_ITD_PRECEDENCE_IDX = 15;
     public static final int NR_WILDCARD_IDX = 16;
     public static final int NR_ASPECT_REFERENCES_IDX = 17;
+    public static final int NR_FAILED_JAVA_IDX = 18;
+    public static final int NR_FAILED_AJ_IDX = 19;
+    public static final int NR_FAILED_DOWNLOAD_IDX = 20;
 }
