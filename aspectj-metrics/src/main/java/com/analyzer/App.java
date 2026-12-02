@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalTime;
 import java.util.List;
-import java.util.stream.Stream;
 
 import com.opencsv.CSVWriter;
 
@@ -15,9 +14,12 @@ public class App  {
     private static final File INPUT_REPOS = new File("src/main/resources/input_repos.txt");
     private static final File TMP_REPO = new File("src/main/tmp_repo");
     private static final File STATS_CSV = new File("src/main/resources/stats.csv");
-    private static final String[] HEADER = {"Name", "URL", "Total LOC", "Aspect LOC", "Aspects", "Advice", "Before", "Around", "After",
-                                            "Pointcuts", "ITDs", "Field ITD", "Method ITD", "Declare ITD", "Declare Precedence", "Wildcards",
-                                            "Aspect References", "Failed Java Parsing", "Failed AJ parsing", "Failed Repo Download"};
+    private static final String[] HEADER = {"Name", "URL", "Total LOC", "Aspect LOC", "Aspects", "Abstract Aspects",
+                                            "Extending Aspects", "Advice", "Before", "Around", "After", "Pointcuts",
+                                            "Abstract Pointcut", "ITDs", "Field ITD", "Method ITD", "Declare ITD",
+                                            "Declare Precedence", "Wildcards", "Aspect References", "Successful Java Parsing",
+                                            "Successful AJ parsing", "Failed Java Parsing", "Failed AJ Parsing",
+                                            "LOC Failed AJ Parsing", "Failed Repo Download"};
 
     public static void main(String[] args) throws IOException {
         if(Constants.TEST){
@@ -31,9 +33,7 @@ public class App  {
             }
         } else {
             String inputReposRaw = Files.readString(Path.of(INPUT_REPOS.getAbsolutePath()));
-            //Stream<String> inputReposSmall = inputReposRaw.lines().filter(line -> Integer.parseInt(line.split(",")[0]) < 10_000);
-            //Stream<String> inputReposStream = inputReposSmall.map(line -> line.split(",")[1]);
-            List<String> inputRepos = inputReposRaw.lines().toList();//= inputReposStream.toList();
+            List<String> inputRepos = inputReposRaw.lines().toList();
 
             for(String repo : inputRepos){
                 if(!TMP_REPO.mkdir()){
@@ -150,5 +150,11 @@ public class App  {
         System.out.println("\t\tNr of Precedence ITDs    : " + metrics[Constants.NR_ITD_PRECEDENCE_IDX]);
         System.out.println("\t\tNr of Wildcards          : " + metrics[Constants.NR_WILDCARD_IDX]);
         System.out.println("\t\tNr of Aspect References  : " + metrics[Constants.NR_ASPECT_REFERENCES_IDX]);
+        System.out.println("\t\tNr of Java Parses (Succ) : " + metrics[Constants.NR_SUCC_JAVA_IDX]);
+        System.out.println("\t\tNr of Aj Parses (Succ)   : " + metrics[Constants.NR_SUCC_AJ_IDX]);
+        System.out.println("\t\tNr of Java Parses (Fail) : " + metrics[Constants.NR_FAILED_JAVA_IDX]);
+        System.out.println("\t\tNr of AJ Parses (Fail)   : " + metrics[Constants.NR_FAILED_AJ_IDX]);
+        System.out.println("\t\tNr of AJ LOC (Fail)      : " + metrics[Constants.NR_FAILED_AJ_LINES_IDX]);
+        System.out.println("\t\tNr of Downloads (Fail)   : " + metrics[Constants.NR_FAILED_DOWNLOAD_IDX]);
     }
 }

@@ -21,6 +21,12 @@ public class ProjectAnalyzer {
     public void analyze(File f) {
         if(f.isDirectory()){
             File[] files = f.listFiles();
+            if(files == null){
+                System.err.println("Some error occurred when analyzing directory: " + f.getName());
+                System.err.println("Skipping: " + f.getName());
+                return;
+            }
+            
             for(File file : files)
                 analyze(file);
         } 
@@ -48,7 +54,12 @@ public class ProjectAnalyzer {
         BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(f), "utf-8"));
         String source = reader.lines().collect(Collectors.joining("\n"));
         reader.close();
-        ParseResult<com.github.javaparser.ast.CompilationUnit> result = JavaFileCleaner.parseJavaSource(source);
+        ParseResult<com.github.javaparser.ast.CompilationUnit> result;
+        try {
+            result = JavaFileCleaner.parseJavaSource(source);
+        } catch (StackOverflowError e) {
+            result = new ParseResult<>(null, new ArrayList<>(), null);
+        }
 
         String cleanedSource;
         // Regex as fallback option when the parser fails
@@ -57,6 +68,7 @@ public class ProjectAnalyzer {
             System.err.println("Failed to parse: " + f.getName());
             cleanedSource = source.replaceAll("(?s)/\\*.*?\\*/|(?-s)//.*", "");
         } else {
+            metrics[Constants.NR_SUCC_JAVA_IDX]++;
             cleanedSource = JavaFileCleaner.cleanParsedJavaFile(result);
         }
 
@@ -85,8 +97,16 @@ public class ProjectAnalyzer {
             System.err.println("Failed to parse: " + f.getName());
             e.printStackTrace();
             metrics[Constants.NR_FAILED_AJ_IDX]++;
+
+            // Count missed lines using regex as fallback
+            String cleanedSource = source.replaceAll("(?s)/\\*.*?\\*/|(?-s)//.*", "");
+            long loc = cleanedSource.toString().lines()
+                                               .filter(line -> !line.isBlank())
+                                               .count();
+            metrics[Constants.NR_FAILED_AJ_LINES_IDX] += loc;
             return;
         }
+        metrics[Constants.NR_SUCC_AJ_IDX]++;
 
         // First round: Gather names of the aspects
         MetricsVisitor visitor = new MetricsVisitor(source);
