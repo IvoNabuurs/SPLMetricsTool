@@ -15,18 +15,16 @@ def main():
 
     # Small initial filter
     df = df[(df['Total LOC'] > 500) & (df['Aspect LOC'] > 100) & (df['Aspects'] > 1)]
-    
-    #df['code_ratio'] = df['Aspect LOC'] / df['Total LOC']
 
     # Measurement 1: Declare precedence statements compared to wildcards
-    df['prec_wild_ratio'] = df['Declare Precedence'] / ((df['Wildcards'] + 1) * np.log(df['Aspect LOC'] / 1000))
+    df['prec_wild_ratio'] = df['Declare Precedence'] / ((df['Wildcards'] + 1) * np.log(df['Aspect LOC']))
 
     # Measurement 2: Aspect references normalized by the size of the repo
-    df['aspect_references_ratio'] = df['Aspect References'] / np.log(df['Aspect LOC'] / 1000)
+    df['aspect_references_ratio'] = df['Aspect References'] / np.log(df['Aspect LOC'])
 
     # Measurement 3: The abstract aspect hierarchy
     extending_ratio = df['Extending Aspects'] / (df['Abstract Aspects'] + 1)
-    df['aspect_hierarchy'] = extending_ratio / ((df['Wildcards'] + 1) * np.log(df['Aspect LOC'] / 1000))
+    df['aspect_hierarchy'] = extending_ratio / ((df['Wildcards'] + 1) * np.log(df['Aspect LOC']))
     
     # Measurement 4: Combine all three measurements
     df['spl_score'] = (df['prec_wild_ratio'].rank(pct=True) + 
@@ -35,7 +33,7 @@ def main():
 
 
     # Writing the results to a file
-    with open("src/main/resources/filteredRepos.txt", "w") as file:
+    with open("src/main/resources/filteredRepos3.txt", "w") as file:
         write_top_repos(file, criterion='precedence wildcard ratio', df=df, sort_col='prec_wild_ratio')
         write_top_repos(file, criterion='aspect referencing other aspects', df=df, sort_col='aspect_references_ratio')
         write_top_repos(file, criterion='abstract aspect hierarchy', df=df, sort_col='aspect_hierarchy')
